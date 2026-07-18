@@ -1,140 +1,140 @@
-# مبانی نظری: بهبود مدل بلک-شولز-مرتون برای قیمت‌گذاری آپشن
+# Theoretical Background: Enhancing the Black-Scholes-Merton Model for Option Pricing
 
-این سند مبانی نظری مشترک هر دو بخش پروژه (`us-options` و `iran-options`) را ارائه می‌دهد: از استخراج فرمول بلک-شولز-مرتون از یک فرآیند تصادفی زیرین، تا توجیه هر بهبودی که روی مدل ساده اعمال شده. محتوای این سند برگرفته از گزارش نهایی پروژه («بهبود مدل بلک-شولز-مرتون برای قیمت‌گذاری آپشن: دو دارایی خارجی، دو دارایی ایرانی») است.
+This document provides the shared theoretical background for both parts of this project (`us-options` and `iran-options`): the derivation of the Black-Scholes-Merton formula from an underlying stochastic process, and the rationale behind every enhancement applied on top of the plain model. The content is adapted from the project's final report ("Enhancing the Black-Scholes-Merton Model for Option Pricing: Two Foreign Assets, Two Iranian Assets").
 
-## ۱. هدف پروژه
+## 1. Project Goal
 
-موضوع اصلی: به مدل بلک-شولز چیزهایی اضافه کنیم که دقتش را بهتر کند، سپس قیمتی که مدل بهبودیافته حساب می‌کند را کنار قیمت بازار و بلک-شولز سنتی بگذاریم و ببینیم کدام به بازار نزدیک‌تر است — برای دو آپشن خارجی (SPX، NDX) و دو آپشن روی سهام بازار ایران (شستا، شپنا).
+The assignment was: *add improvements to the Black-Scholes model that make it more accurate, then put the price your model computes next to the market price and the classic Black-Scholes price, and see which one is closer to the market* — for two foreign options (index options) and two options on Iranian-market stocks.
 
-برخلاف اجرای یک‌باره‌ی یک مدل و گزارش نتیجه، این پروژه (و این سند) مسیر رسیدن به نتیجه را هم مستند می‌کند: فرض‌های اولیه که غلط از آب درآمدند، باگ‌های ظریفی که با بررسی دقیق کشف شدند، و تصمیم‌های روش‌شناختی که در طول کار تغییر کردند — چون این شفافیت نشان می‌دهد نتیجه‌ی نهایی از یک فرآیند انتقادی و قابل‌دفاع بیرون آمده، نه از اجرای اول یک اسکریپت.
+This project covers two foreign assets — the S&P 500 index option (**SPX**) and the Nasdaq 100 index option (**NDX**) — and two Iranian assets — **Shasta** (شستا, Social Security Investment Co.) and **Shepna** (شپنا, Esfahan Oil Refining Co.). Unlike many similar projects that simply run a model once and report the result, this document deliberately documents the *path* to the final result as well: initial assumptions that turned out to be wrong, subtle bugs discovered through careful review, and methodological decisions that changed along the way. This transparency is intentional — it shows that the final result came out of a critical, defensible process, not the first run of a script.
 
-## ۲. مبانی نظری: از فرآیند تصادفی تا فرمول بسته
+## 2. Theoretical Foundations: From a Stochastic Process to a Closed-Form Formula
 
-### ۲.۱ فرآیند زیرین تحت اندازه‌ی واقعی
+### 2.1 The Underlying Process Under the Real-World Measure
 
-قیمت دارایی زیرین تحت اندازه‌ی احتمال واقعی $P$ به‌صورت یک حرکت براونی هندسی (GBM) فرض می‌شود:
+The underlying asset price is assumed to follow geometric Brownian motion (GBM) under the real-world probability measure $P$:
 
 $$dS_t = \mu S_t\, dt + \sigma S_t\, dW_t^{P}$$
 
-که در آن $\mu$ بازده مورد انتظار، $\sigma$ نوسان‌پذیری، و $W_t^{P}$ یک حرکت براونی استاندارد تحت $P$ است.
+where $\mu$ is the expected return, $\sigma$ is the volatility, and $W_t^{P}$ is a standard Brownian motion under $P$.
 
-### ۲.۲ تغییر اندازه با قضیه‌ی Girsanov
+### 2.2 Change of Measure via Girsanov's Theorem
 
-$\mu$ یک کمیت نامشاهده و ذهنی است (بستگی به نگرش سرمایه‌گذار به ریسک دارد)، پس نمی‌تواند مبنای قیمت‌گذاری بی‌طرفانه باشد. با تعریف قیمت بازار ریسک:
+$\mu$ is an unobservable, subjective quantity (it depends on the investor's risk appetite), so it cannot serve as the basis for unbiased pricing. Defining the market price of risk:
 
 $$\theta = \frac{\mu - r + q}{\sigma}$$
 
-و با قضیه‌ی Girsanov، یک اندازه‌ی احتمال معادل $Q$ (اندازه‌ی ریسک‌خنثی) وجود دارد که تحت آن:
+Girsanov's theorem guarantees the existence of an equivalent probability measure $Q$ (the risk-neutral measure) under which:
 
 $$dS_t = (r-q) S_t\, dt + \sigma S_t\, dW_t^{Q}$$
 
-یعنی درفت دیگر به $\mu$ی نامشاهده وابسته نیست؛ زیر اندازه‌ی $Q$، همه‌ی دارایی‌ها به‌طور میانگین با نرخ بدون ریسک (پس از کسر بازده دیویدند) رشد می‌کنند.
+That is, the drift no longer depends on the unobservable $\mu$; under measure $Q$, every asset grows on average at the risk-free rate (net of the dividend yield).
 
-### ۲.۳ معادله‌ی دیفرانسیل پاره‌ای بلک-شولز
+### 2.3 The Black-Scholes Partial Differential Equation
 
-با اثبات این‌که فرآیند قیمت تنزیل‌شده $e^{-rt}S_t$ یک مارتینگل تحت $Q$ است (از طریق لم Itô)، و با آرگومان پرتفوی پوششی (Delta-Hedging) — یعنی ساخت پرتفویی از آپشن + مقدار مناسبی از سهم زیرین که در بازه‌ی زمانی کوتاه بدون‌ریسک است — معادله‌ی دیفرانسیل پاره‌ای بلک-شولز به‌دست می‌آید.
+By proving that the discounted price process $e^{-rt}S_t$ is a martingale under $Q$ (via Itô's lemma), and using a delta-hedging portfolio argument — constructing a portfolio of the option plus the right amount of the underlying share that is instantaneously risk-free — the Black-Scholes partial differential equation is derived.
 
-### ۲.۴ قضیه‌ی Feynman-Kac و فرمول بسته
+### 2.4 The Feynman-Kac Theorem and the Closed-Form Solution
 
-قضیه‌ی Feynman-Kac پل بین این PDE و انتظار ریسک‌خنثی تنزیل‌شده‌ی تابع بازپرداخت است. برای یک اختیار خرید اروپایی با تابع بازپرداخت $\Phi(S) = \max(S-K, 0)$، این پل به فرمول بسته‌ی زیر می‌رسد:
+The Feynman-Kac theorem bridges this PDE and the discounted risk-neutral expectation of the payoff function. For a European call with payoff $\Phi(S) = \max(S-K, 0)$, this bridge leads to the closed-form formula:
 
 $$C = S \cdot e^{-q\tau}\cdot N(d_1) - K \cdot e^{-r\tau}\cdot N(d_2)$$
 
 $$d_1 = \frac{\ln(S/K) + \left(r-q+\frac{1}{2}\sigma^2\right)\tau}{\sigma\sqrt{\tau}}, \qquad d_2 = d_1 - \sigma\sqrt{\tau}$$
 
-این دقیقاً همان چیزی است که در کد به‌صورت `merton_bsm_price` پیاده‌سازی شده. با قرار دادن $q=0$، این فرمول دقیقاً به مدل **Plain** پروژه تبدیل می‌شود (`classic_black_scholes`) — که عمداً به فرمول اصلی بلک و شولز (۱۹۷۳) وفادار ماند، پیش از آن‌که مرتون در همان سال سود تقسیمی پیوسته را به آن اضافه کند. این وفاداری تاریخی دلیل وجود دو تابع جدا در کد (`classic_black_scholes` در برابر `merton_bsm_price`) است، نه صرفاً یک انتخاب طراحی دلبخواهی.
+This is exactly what's implemented in the code as `merton_bsm_price`. Setting $q=0$ reduces it to exactly this project's **Plain** model (`classic_black_scholes`) — deliberately kept faithful to the original Black & Scholes (1973) formula, before Merton added a continuous dividend yield to it later that same year. This historical fidelity is the reason the codebase has two separate functions (`classic_black_scholes` vs. `merton_bsm_price`), not an arbitrary design choice.
 
-## ۳. بهبودهای اعمال‌شده بر مدل پایه
+## 3. Enhancements Applied on Top of the Base Model
 
-چهار بهبود روی مدل ساده اعمال شده که هر کدام یک ورودی مدل را با یک تخمین مبتنی‌بر داده‌ی واقعی جایگزین می‌کند:
+Four enhancements were applied to the plain model, each replacing one model input with a real-data-driven estimate:
 
-| بهبود | توضیح | بازار خارجی (`us-options`) | بازار ایران (`iran-options`) |
+| Enhancement | Description | US market (`us-options`) | Iran market (`iran-options`) |
 |---|---|---|---|
-| تفکیک زمان $T_c/T_t$ | درفت با مبنای تقویمی (۳۶۵ روز)، نوسان با مبنای معاملاتی (۲۵۲ روز) — یک تغییر زمان قطعی روی حرکت براونی که خاصیت مارتینگل را حفظ می‌کند | ✓ | ✓ |
-| منحنی نرخ بهره | نرخ بهره از منحنی بازده، درون‌یابی خطی از نرخ‌های زنده‌ی خزانه‌داری آمریکا (`^IRX`/`^FVX`/`^TNX`/`^TYX`) متناسب با سررسید | ✓ | ✗ (نرخ ثابت ۳۸٪ — به دلیل نبود منبع معتبر منحنی بازده چندسررسیدی برای ایران؛ بخش ۸ را ببینید) |
-| دیویدند گسسته (Escrowed) | ارزش فعلی جریان نقدی واقعی دیویدند از قیمت کسر و به نرخ پیوسته‌ی معادل تبدیل می‌شود | ✓ (از دیتای پروکسی ETF: SPY/QQQ) | ✓ (از دیتای دستی گردآوری‌شده؛ بخش ۶) |
-| نوسان‌پذیری با FIGARCH/GARCH | پیش‌بینی مسیر واریانس شرطی به‌جای نوسان تاریخی ساده | ✓ | ✓ |
+| $T_c/T_t$ time split | Drift on a calendar-day basis (365), volatility on a trading-day basis (252) — a deterministic time change on the Brownian motion that preserves the martingale property | ✓ | ✓ |
+| Interest-rate curve | Rate interpolated from a yield curve built from live US Treasury rates (`^IRX`/`^FVX`/`^TNX`/`^TYX`), matched to the option's maturity | ✓ | ✗ (flat 38% rate — no reliable multi-maturity yield-curve source for Iran exists; see Section 8) |
+| Discrete (escrowed) dividends | The present value of the actual projected dividend cash flow is subtracted from spot price and converted into an equivalent continuous yield | ✓ (from SPY/QQQ proxy data) | ✓ (from manually collected data; see Section 6) |
+| FIGARCH/GARCH volatility | Forecasts the conditional variance path instead of using simple historical volatility | ✓ | ✓ |
 
-## ۴. چرا FIGARCH؟ و تفاوت آن با روش Brent
+## 4. Why FIGARCH? — And How It Differs From the Brent Method
 
-هر دو روش در این پروژه به‌کار رفته‌اند اما برای دو مقصود کاملاً متفاوت — این تفکیک نکته‌ی مفهومی محوری کل پروژه است.
+Both methods are used in this project, but for two entirely different purposes — this distinction is the central conceptual point of the whole project.
 
-### ۴.۱ Brent / Newton-Raphson — حل مسئله‌ی معکوس (کالیبراسیون)
+### 4.1 Brent / Newton-Raphson — Solving the Inverse Problem (Calibration)
 
-این روش‌ها قیمت بازار یک آپشن را می‌گیرند و $\sigma$ای را می‌یابند که فرمول بلک-شولز را دقیقاً برابر همان قیمت می‌کند. Brent (روش بدون مشتق، مبتنی‌بر براکت‌گیری بازه) و Newton-Raphson (روش مبتنی‌بر مشتق) هر دو یک تابع تک‌متغیره‌ی یکنوا (به‌خاطر $\text{Vega}>0$) را ریشه‌یابی می‌کنند. نکته‌ی کلیدی: این روش‌ها هیچ اطلاعات جدیدی درباره‌ی آینده‌ی نوسان تولید نمی‌کنند — صرفاً بازار را به زبان بلک-شولز «ترجمه» می‌کنند. در کد، این نقش را `iv_brent_merton` ایفا می‌کند.
+These methods take an option's market price and find the $\sigma$ that makes the Black-Scholes formula reproduce exactly that price. Brent (a derivative-free, bracketing method) and Newton-Raphson (a derivative-based method) both find the root of a monotonic single-variable function (thanks to $\text{Vega}>0$). The key point: these methods produce no new information about the future of volatility — they merely *translate* the market into Black-Scholes language. In the code, this role is played by `iv_brent_merton`.
 
-### ۴.۲ FIGARCH/GARCH — حل مسئله‌ی پیشرو (پیش‌بینی)
+### 4.2 FIGARCH/GARCH — Solving the Forward Problem (Forecasting)
 
-این‌ها مدل‌های اقتصادسنجی سری زمانی‌اند که تنها از بازدهی‌های تاریخی قیمت زیرین تغذیه می‌شوند و مسیر واریانس شرطی آینده را پیش‌بینی می‌کنند — بدون هیچ اطلاعاتی از قیمت آپشن هدف.
+These are time-series econometric models that are fed only historical returns of the underlying and forecast the future conditional-variance path — with no information from the target option's price whatsoever.
 
-**چرا این تفکیک اهمیت حیاتی دارد:** اگر به‌جای این پیش‌بینی مستقل، از IV بازار همان آپشن هدف به‌عنوان ورودی $\sigma$ مدل استفاده می‌شد، استدلال دوری (Tautological) پیش می‌آمد: چون $\sigma$ دقیقاً همان مقداری خواهد بود که فرمول را به قیمت بازار می‌رساند، خطای مدل همیشه نزدیک صفر می‌شد — نه چون مدل خوب است، بلکه چون جواب را از قبل می‌دانستیم و داشتیم به آن می‌رسیدیم (این دقیقاً اشتباهی بود که نسخه‌ی اول مدل VRP در بخش ۵ مرتکب شد).
+**Why this distinction is critical:** if the target option's own market-implied volatility were used as the model's $\sigma$ input instead of an independent forecast, a circular (tautological) argument would result: since $\sigma$ would be exactly the value that makes the formula match the market price, the model's error would always be near zero — not because the model is good, but because we already knew the answer and were arriving back at it (this is exactly the mistake the first version of the VRP model made — see Section 5).
 
-**چرا FIGARCH و نه GARCH(1,1) معمولی:** نوسان‌پذیری بازدهی سهام معمولاً حافظه‌ی بلندمدت (Long Memory) دارد — یعنی خودهمبستگی واریانس شرطی به‌کندی افت می‌کند. GARCH(1,1) این افت را نمایی (سریع) مدل می‌کند و در افق‌های بلندتر (مثل سررسیدهای ۶۰-۱۲۰ روزه‌ی این پروژه) می‌تواند نوسان را دست‌کم بگیرد. FIGARCH با پارامتر تفاضل‌گیری کسری $d$، افت هذلولی (کندتر) را مدل می‌کند. کد پروژه (`figarch_garch_forecast_sigma`) ابتدا FIGARCH(1,1) را امتحان می‌کند و در صورت عدم همگرایی (که گاهی روی سری‌های کوتاه یا نویزی رخ می‌دهد)، به‌طور خودکار به GARCH(1,1) سقوط می‌کند — و کدام مدل واقعاً استفاده شده به‌صراحت در خروجی گزارش می‌شود.
+**Why FIGARCH instead of plain GARCH(1,1):** equity-return volatility typically exhibits long memory — the autocorrelation of conditional variance decays slowly. GARCH(1,1) models this decay as exponential (fast), which can underestimate volatility at longer horizons (like this project's 60-120 day maturities). FIGARCH, with its fractional-differencing parameter $d$, models the (slower) hyperbolic decay instead. The project's code (`figarch_garch_forecast_sigma`) first tries FIGARCH(1,1) and, if it fails to converge (which can happen on short or noisy series), automatically falls back to GARCH(1,1) — and explicitly reports which model was actually used in the output.
 
-### ۴.۳ چگونه هر دو روش با هم در پروژه به‌کار رفته‌اند
+### 4.3 How Both Methods Coexist in the Project
 
-Brent در این پروژه حذف نشده — نقشش تغییر کرده: در بخش «تشخیص» (نه ورودی مدل)، از قیمت بازار همان قرارداد ATM، نوسان ضمنی واقعی بازار استخراج می‌شود تا با $\sigma$ مدل ساده و $\sigma$ مدل بهبودیافته مقایسه شود (ستون `MarketIV` در جداول نتایج). به‌طور خلاصه: **Brent برای «چه نوسانی را بازار واقعاً قیمت‌گذاری کرده؟»، FIGARCH برای «چه نوسانی را برای آینده پیش‌بینی می‌کنیم؟»**.
+Brent hasn't been removed from this project — its role has shifted: in a "diagnostic" capacity (not as a model input), the actual market-implied volatility is extracted from the market price of the same ATM contract, purely to compare against the plain model's $\sigma$ and the enhanced model's $\sigma$ (the `MarketIV` column in the results tables). In short: **Brent answers "what volatility did the market actually price in?"; FIGARCH answers "what volatility do we forecast for the future?"**
 
-## ۵. مدل سوم برای ایران: تعدیل صرف ریسک نوسان (VRP)
+## 5. A Third Model for Iran: Volatility Risk Premium (VRP) Adjustment
 
-در طول تحلیل داده‌های ایران مشخص شد FIGARCH به‌تنهایی برای این بازار کافی نیست. دلیل: FIGARCH نوسان فیزیکی (Physical Volatility) — یعنی آنچه واقعاً در گذشته رخ داده — را پیش‌بینی می‌کند، اما قیمت آپشن در بازار به نوسان ریسک‌خنثی (Risk-Neutral Volatility) بستگی دارد که شامل یک **صرف ریسک نوسان** (Volatility Risk Premium, VRP) نیز هست. در بازارهای توسعه‌یافته این شکاف معمولاً کوچک است (~۱۰-۲۰٪)، اما در بازار آپشن ایران این شکاف می‌تواند بسیار بزرگ‌تر باشد.
+During analysis of the Iran data, it became clear that FIGARCH alone is not sufficient for this market. The reason: FIGARCH forecasts **physical volatility** — what actually happened in the past — but an option's market price depends on **risk-neutral volatility**, which also embeds a **Volatility Risk Premium (VRP)**. In developed markets this gap is usually small (~10-20%), but in the Iranian options market this gap can be much larger.
 
-برای مدل‌سازی این شکاف **بدون افتادن در استدلال دوری** (بخش ۴.۲)، یک مدل سوم معرفی شد: FIGARCH با یک ضریب VRP که از قرارداد یا قراردادهای دیگری (نه همان قرارداد هدف) کالیبره می‌شود:
+To model this gap **without falling into the circular-reasoning trap** (Section 4.2), a third model was introduced: FIGARCH multiplied by a VRP factor calibrated from a *different* contract (or contracts), never the target contract itself:
 
-$$\text{VRP\_multiplier} = \frac{IV(\text{strike کالیبراسیون})}{\sigma_{FIGARCH}}, \qquad \sigma_{\text{final}} = \sigma_{FIGARCH} \times \text{VRP\_multiplier}$$
+$$\text{VRP\_multiplier} = \frac{IV(\text{calibration strike})}{\sigma_{FIGARCH}}, \qquad \sigma_{\text{final}} = \sigma_{FIGARCH} \times \text{VRP\_multiplier}$$
 
-چون $\sigma_{FIGARCH}$ فقط تابع بازدهی‌های زیرین است (نه strike خاص)، این ضریب از قیمت یک قرارداد کاملاً مستقل به‌دست می‌آید و سپس روی قرارداد هدف اعمال می‌شود — بدون هیچ نشتی اطلاعاتی از قیمت هدف به کالیبراسیون. در کد، این منطق در `calibrate_vrp_multistrike` پیاده‌سازی شده و از **همه‌ی** strikeهای واجد شرایط (نه فقط یکی) کالیبره می‌شود تا میانه و پراکندگی ضریب گزارش شود؛ اگر کمتر از دو strike مستقل معیارهای کیفیت را همزمان برآورده کنند، نتیجه صریحاً «اکتشافی» (Exploratory) برچسب می‌خورد، نه «تأییدشده».
+Since $\sigma_{FIGARCH}$ is purely a function of the underlying's returns (not of any specific strike), this multiplier comes from a completely independent contract's price and is then applied to the target contract — with zero information leakage from the target price into the calibration. In the code, this logic lives in `calibrate_vrp_multistrike`, and is calibrated from **every** qualifying strike (not just one), so that the median and dispersion of the multiplier can be reported; if fewer than two independent strikes meet the quality bar simultaneously, the result is explicitly flagged "Exploratory" rather than "Confirmed."
 
-## ۶. یادداشت‌های روش‌شناختی: چرا کد این‌طور طراحی شده
+## 6. Methodological Notes: Why the Code Is Designed This Way
 
-این بخش خلاصه‌ی مسیر تکاملی روش‌شناسی است — چند تصمیم کلیدی که مستقیماً در ساختار کد فعلی منعکس شده‌اند:
+This section summarizes the evolutionary path of the methodology — several key decisions that are directly reflected in the current code structure:
 
-- **اصلاح استدلال دوری در VRP** (مهم‌ترین اصلاح): نسخه‌ی اول مدل VRP ضریبش را از رابطه‌ی $\text{VRP\_multiplier} = Market\_IV_{\text{هدف}} / \sigma_{\text{تاریخی}}$ محاسبه می‌کرد. جایگزینی جبری نشان می‌دهد $\sigma_{\text{calibrated}} = \sigma_{\text{hist}} \times (Market\_IV/\sigma_{\text{hist}}) = Market\_IV$ — یعنی مدل همیشه (تقریباً دقیقاً) به قیمت بازار می‌رسید، نه چون مدل خوب بود، بلکه چون جواب را از قبل می‌دانست. اصلاح: ضریب VRP از یک قرارداد کاملاً متفاوت کالیبره می‌شود، که نتیجه را واقعاً falsifiable می‌کند — دقیقاً نشانه‌ی یک مدل معتبر.
-- **انتخاب مبتنی‌بر نقدشوندگی به‌جای «نزدیک‌ترین به ATM»**: در بازار کم‌عمق ایران، نزدیک‌ترین strike به قیمت لحظه‌ای اغلب دقیقاً همان‌جایی است که نقدشوندگی صفر است. انتخاب به «نقدشونده‌ترین قرارداد در بازه‌ای معقول اطراف S» تغییر کرد (`select_by_spread_gate`).
-- **فیلترهای سخت‌گیرانه‌ی مستقل**: اسپرد تنگ به‌تنهایی کافی نیست — یک قرارداد می‌تواند اسپرد کوچکی داشته باشد اما فقط از یک سفارش آویزان (Resting Order) که هیچ‌کس با آن معامله نکرده. دو فیلت سخت مستقل اضافه شد: حداکثر اسپرد نسبی ۳۰٪ (`MAX_SPREAD_PCT`) و حداقل ۵ معامله (`MIN_TRADES`).
-- **محدودیت moneyness مخصوص کالیبراسیون VRP**: در strikeهای عمیق ITM/OTM، Vega بسیار کوچک است، پس قیمت آپشن تقریباً کامل از ارزش ذاتی تشکیل شده و به $\sigma$ حساسیت کمی دارد — حتی نویز کوچک قیمتی، وقتی از فرمول BSM معکوس شود، می‌تواند IV را به مقادیر بی‌معنا پرت کند (یک مورد واقعی: $K/S=0.744$ باعث $IV=130\%$ روی سهمی با نوسان تاریخی ~۳۸٪ شد). انتخاب قرارداد کالیبراسیون به بازه‌ی moneyness معادل ±۲۰٪ اطراف ATM محدود شد (`CALIB_MONEYNESS_BAND`).
-- **وزن‌دهی اعتبار برای دیویدند تک‌رویدادی**: وقتی فقط یک رویداد دیویدند در بازه‌ی زمانی کوتاه سررسید پیش‌بینی می‌شود، تبدیل ارزش فعلی آن به یک نرخ پیوسته‌ی سالانه می‌تواند عددی گمراه‌کننده بدهد. $q$ نهایی ترکیبی وزن‌دار از $q_{\text{escrowed}}$ و یک نرخ بلندمدت پایدار است؛ وزن (coverage) نسبت طول عمر آپشن به میانگین فاصله‌ی دیویدند است (`iran_escrowed_dividend_yield`).
-- **کالیبراسیون چند-strikeای VRP و گزارش پراکندگی**: کالیبراسیون از تمام strikeهای واجد شرایط انجام می‌شود، میانه و انحراف معیار ضرایب گزارش می‌شود، و نتیجه با کمتر از دو strike مستقل «اکتشافی» برچسب می‌خورد.
+- **Fixing circular reasoning in VRP** (the most important fix): the first version of the VRP model computed its multiplier as $\text{VRP\_multiplier} = Market\_IV_{\text{target}} / \sigma_{\text{historical}}$. Algebraic substitution shows $\sigma_{\text{calibrated}} = \sigma_{\text{hist}} \times (Market\_IV/\sigma_{\text{hist}}) = Market\_IV$ — meaning the model would always (almost exactly) match the market price, not because the model was good, but because it already knew the answer. The fix: the VRP multiplier is calibrated from a completely different contract, which makes the result genuinely falsifiable — precisely the hallmark of a valid model.
+- **Liquidity-based selection instead of "closest to ATM"**: in Iran's thin market, the strike closest to spot is often exactly where liquidity is zero. Selection was changed to "the most liquid contract within a reasonable band around $S$" (`select_by_spread_gate`).
+- **Independent hard quality gates**: a tight spread alone isn't enough — a contract can have a small spread from a single resting order nobody has traded against. Two independent hard gates were added: a maximum relative spread of 30% (`MAX_SPREAD_PCT`) and a minimum of 5 trades (`MIN_TRADES`).
+- **Moneyness restriction specific to VRP calibration**: deep ITM/OTM strikes have very low Vega, so the option price is almost entirely intrinsic value and barely sensitive to $\sigma$ — even small price noise, when inverted through the BSM formula, can throw the implied volatility to meaningless values (one real case: $K/S=0.744$ produced an implied vol of 130% on a stock with ~38% historical volatility). Calibration-contract selection was restricted to a ±20% moneyness band around ATM (`CALIB_MONEYNESS_BAND`).
+- **Credibility-weighted shrinkage for single-event dividends**: when only one dividend event is projected within a short remaining option life, converting its present value into an annualized continuous rate can produce a misleading number. The final $q$ is a weighted blend of the escrowed $q$ and a stable long-run rate; the weight (coverage) is the ratio of the option's remaining life to the average dividend interval (`iran_escrowed_dividend_yield`).
+- **Multi-strike VRP calibration with dispersion reporting**: calibration is performed across all qualifying strikes, the median and standard deviation of the multipliers are reported, and results with fewer than two independent qualifying strikes are labeled "Exploratory."
 
-## ۷. نتایج (از اجرای گزارش‌شده در گزارش نهایی پروژه)
+## 7. Results (From the Run Reported in the Project's Final Report)
 
-**توجه:** این اعداد نتیجه‌ی یک اجرای تاریخی خاص (ثبت‌شده در گزارش نهایی پروژه) هستند، نه نتیجه‌ای که هر اجرای جدید تولید می‌کند — چون قیمت بازار، زنجیره‌ی آپشن، و داده‌ی نوسان هر روز تغییر می‌کنند.
+**Note:** these numbers are the result of one specific historical run (recorded in the project's final report), not something every new run will reproduce — since market prices, option chains, and volatility data change every day.
 
-### ۷.۱ آپشن‌های خارجی (SPX، NDX)
+### 7.1 Foreign Options (SPX, NDX)
 
-| دارایی | قیمت بازار | Plain | خطای Plain | Enhanced | خطای Enhanced |
+| Asset | Market Price | Plain | Plain Error | Enhanced | Enhanced Error |
 |---|---|---|---|---|---|
 | S&P 500 (SPX) | 201.85 | 223.67 | 10.81% | 207.92 | 3.01% |
 | Nasdaq 100 (NDX) | 1257.75 | 1572.68 | 25.04% | 1320.61 | 5.00% |
 
-برای هر دو دارایی، مدل Enhanced (FIGARCH + دیویدند واقعی + منحنی نرخ) خطا را به‌طور محسوس کاهش داد. علت اصلی این بهبود عمدتاً از برآورد نوسان می‌آید: برای NDX، نوسان تاریخی ساده تا ۶.۰۹ واحد درصد از نوسان ضمنی واقعی بازار فاصله دارد، درحالی‌که این فاصله برای FIGARCH تنها ۱.۲۶ واحد درصد است.
+For both assets, the Enhanced model (FIGARCH + real dividends + rate curve) noticeably reduced the error. The main driver is volatility estimation: for NDX, simple historical volatility is off from the market's true implied volatility by 6.09 percentage points, while FIGARCH is off by only 1.26 percentage points.
 
-### ۷.۲ آپشن‌های ایرانی (شستا، شپنا)
+### 7.2 Iranian Options (Shasta, Shepna)
 
-| دارایی | Moneyness | قیمت بازار | Plain | خطای Plain | Enhanced (FIGARCH) | خطای Enhanced | VRP-adjusted | خطای VRP |
+| Asset | Moneyness | Market Price | Plain | Plain Error | Enhanced (FIGARCH) | Enhanced Error | VRP-adjusted | VRP Error |
 |---|---|---|---|---|---|---|---|---|
-| شستا | 0.719 | 726 | 710 | 2.19% | 709 | 2.30% | — | 1.67% |
-| شپنا | 0.893 | 2796 | 2213 | 20.83% | 1979 | 29.22% | — | 8.73% |
+| Shasta | 0.719 | 726 | 710 | 2.19% | 709 | 2.30% | — | 1.67% |
+| Shepna | 0.893 | 2796 | 2213 | 20.83% | 1979 | 29.22% | — | 8.73% |
 
-برای شستا و شپنا الگو کاملاً متفاوت است: بهبود صرفاً نوسان فیزیکی (Enhanced/FIGARCH) نه‌تنها کمکی نکرد، بلکه برای شپنا نتیجه را بدتر هم کرد (۲۰.۸۳٪ → ۲۹.۲۲٪) — دقیقاً تأییدکننده‌ی پیش‌بینی نظری بخش ۵: وقتی شکاف VRP بزرگ است، بهبود دقت پیش‌بینی نوسان فیزیکی به‌تنهایی سقف مشخصی دارد. فقط با افزودن تعدیل VRP (کالیبره از یک strike مستقل)، هر دو مدل به بازار نزدیک شدند (شستا: ۲.۳۰٪ → ۱.۶۷٪؛ شپنا: ۲۹.۲۲٪ → ۸.۷۳٪).
+For Shasta and Shepna the pattern is completely different: improving physical-volatility forecasting alone (Enhanced/FIGARCH) not only didn't help, it made Shepna's result worse (20.83% → 29.22%) — exactly confirming the theoretical prediction of Section 5: when the VRP gap is large, improving physical-volatility forecasting alone has a hard ceiling. Only after adding the VRP adjustment (calibrated from one independent strike) did both models get closer to the market (Shasta: 2.30% → 1.67%; Shepna: 29.22% → 8.73%).
 
-**احتیاط لازم:** چون ضریب VRP هر دو دارایی ایرانی فقط از یک strike کالیبراسیون به‌دست آمده (نه از چند strike مستقل هم‌رأی)، این نتایج در حد «جهت‌دار و قوی» هستند، نه «آماری و تأییدشده» — دلیل این محدودیت، عمق کم بازار آپشن سهام دیویدندی ایران در این سررسید مشخص است، نه ضعف مدل یا روش.
+**A necessary caveat:** since the VRP multiplier for both Iranian assets was calibrated from only a single calibration strike (not multiple independent strikes in agreement), these results should be read as "directionally strong evidence," not "statistically confirmed" — this limitation is due to the low depth of the Iranian dividend-stock options market at this particular maturity, not a weakness of the model or method.
 
-## ۸. محدودیت‌ها
+## 8. Limitations
 
-1. مدل بهبودیافته یک مدل نوسان تصادفی کامل (مانند هستون) نیست و لبخند نوسان (Volatility Smile) را بازتولید نمی‌کند؛ فقط یک نقطه از سطح نوسان کالیبره شده است.
-2. برای بازار ایران، به دلیل نبود منبع معتبر منحنی بازده چندسررسیدی، نرخ بهره برای هر سه مدل ثابت (۳۸٪) است.
-3. مدل VRP-adjusted برای ایران فقط cross-sectional (بین چند strike هم‌لحظه) کالیبره شده، نه از یک دوره‌ی مستقل زمانی — چون دیتای تاریخی زنجیره‌ی آپشن ایران زنده در دسترس نبود.
-4. فرافکنی دیویدند بر پایه‌ی تکرار الگوی میانه‌ی پرداخت‌های اخیر است و رشد یا تغییر سیاست تقسیم سود آینده را مدل نمی‌کند.
-5. شمارش روزهای معاملاتی فقط آخر هفته‌ها را حذف می‌کند، نه تعطیلات رسمی.
-6. با $n=2$ دارایی ایرانی، هیچ آزمون آماری معناداری (نظیر t-test) روی بهبود VRP معتبر نیست؛ نتایج توصیفی‌اند، نه استنباطی.
+1. The enhanced model is not a full stochastic-volatility model (like Heston) and does not reproduce the volatility smile; it only calibrates a single point on the volatility surface.
+2. For the Iran market, due to the lack of a reliable multi-maturity yield-curve source, the interest rate is held flat (38%) for all three models — the rate-curve enhancement is only applied to the US part.
+3. The VRP-adjusted model for Iran is calibrated only cross-sectionally (across strikes at the same point in time), not from an independent historical period — since live historical Iranian option-chain data was not available.
+4. Dividend projection is based on repeating the median of recent payments at the historical average interval, and does not model future growth or changes in dividend policy.
+5. Trading-day counting only excludes weekends, not official holidays.
+6. With $n=2$ Iranian assets, no statistical significance test (e.g. a t-test) on the VRP improvement is valid; the results are descriptive, not inferential.
 
-## ۹. کار آینده
+## 9. Future Work
 
-- اجرای همین چارچوب VRP (کالیبراسیون چند-strikeای با گزارش پراکندگی) روی آپشن‌های SPX/NDX که عمق بازار بیشتری دارند، تا بررسی شود آیا VRP یک پدیده‌ی پایدار و قابل‌اندازه‌گیری آماری است — آزمونی که عمق کم بازار ایران فعلاً اجازه‌ی انجامش را نمی‌دهد.
-- در صورت دسترسی به یک منبع دیتای تاریخی زنجیره‌ی آپشن (نه فقط لحظه‌ای)، انجام اعتبارسنجی زمانی واقعی (Out-of-Sample in Time): کالیبراسیون VRP از دیتای یک روز، و آزمون دقت آن روی قیمت‌گذاری روزهای بعد.
+- Apply this same VRP framework (multi-strike calibration with dispersion reporting) to SPX/NDX options, where market depth is far greater, to test whether VRP is a statistically measurable, persistent phenomenon — a test that Iran's shallow market currently cannot support.
+- If a historical (not just live) option-chain data source becomes available, perform genuine out-of-sample-in-time validation: calibrate VRP from one day's data, and test its accuracy on subsequent days' pricing.
 
-## ۱۰. مراجع
+## 10. References
 
 - Black, F. and Scholes, M. (1973). *The Pricing of Options and Corporate Liabilities*. Journal of Political Economy.
 - Merton, R. C. (1973). *Theory of Rational Option Pricing*. Bell Journal of Economics and Management Science.
@@ -144,6 +144,6 @@ $$\text{VRP\_multiplier} = \frac{IV(\text{strike کالیبراسیون})}{\sigm
 - Baillie, R. T., Bollerslev, T., and Mikkelsen, H. O. (1996). *Fractionally Integrated GARCH*. Journal of Econometrics.
 - Bollerslev, T., Tauchen, G., and Zhou, H. (2009). *Expected Stock Returns and Variance Risk Premia*. Review of Financial Studies.
 
-## ۱۱. اعتبار و منابع کد
+## 11. Code Credits
 
-منطق کراولر زنجیره‌ی آپشن‌های بورس تهران (`fetch_tse_option_chain` در [`iran-options/src/iran_option_pricing/data.py`](iran-options/src/iran_option_pricing/data.py)) — یعنی روش دریافت و پارس کردن داده‌ی خام از سرویس Market Watch سامانه‌ی TSETMC — برگرفته از کد **دکتر شاپور محمدی** است. اعتبار این بخش از پروژه متعلق به ایشان است.
+The Tehran Stock Exchange option-chain crawling logic (`fetch_tse_option_chain` in [`iran-options/src/iran_option_pricing/data.py`](iran-options/src/iran_option_pricing/data.py)) — i.e. the method for fetching and parsing the raw data from TSETMC's Market Watch service — is based on code by **Dr. Shapour Mohammadi**. Credit for this part of the project belongs to him.
