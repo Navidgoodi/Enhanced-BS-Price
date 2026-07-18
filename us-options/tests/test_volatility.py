@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from us_index_pricing.volatility import naive_historical_vol  # noqa: E402
+from us_option_pricing.volatility import naive_historical_vol  # noqa: E402
 
 
 def test_naive_historical_vol_is_nonnegative():

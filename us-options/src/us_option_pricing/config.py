@@ -21,6 +21,6 @@ FLAT_RATE_US = 0.045
 # Minimum number of calendar days to expiry required when selecting an option chain.
 MIN_DAYS_US = 60
 
-# Contract-selection quality gate (see us_index_pricing.data.select_by_spread_gate).
+# Contract-selection quality gate (see us_option_pricing.data.select_by_spread_gate).
 MAX_SPREAD_PCT = 30
 MIN_TRADES = 5

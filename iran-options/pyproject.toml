@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iran-option-pricing"
+version = "0.1.0"
+description = "TSE stock option pricing: classic Black-Scholes vs Merton-Enhanced vs VRP-adjusted"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Navid Goodarzi" }]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "scipy>=1.10",
+    "requests>=2.31",
+    "jdatetime>=4.1",
+    "finpy-tse>=0.32",
+    "fake-useragent>=1.4",
+    "arch>=6.3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

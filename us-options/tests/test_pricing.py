@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from us_index_pricing.pricing import classic_black_scholes, iv_brent_merton, merton_bsm_price  # noqa: E402
+from us_option_pricing.pricing import classic_black_scholes, iv_brent_merton, merton_bsm_price  # noqa: E402
 
 
 def test_classic_black_scholes_call_positive():
