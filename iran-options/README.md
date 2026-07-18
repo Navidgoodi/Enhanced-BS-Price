@@ -12,6 +12,8 @@ Compares three option pricing approaches for two TSE (Tehran Stock Exchange) und
 Every strike-selection step (target contract *and* VRP-calibration contracts) goes through the same spread/liquidity quality gate: a two-sided quote, spread ≤ 30%, and ≥ 5 trades — falling back to the least-bad available contract with an explicit "UNRELIABLE" flag rather than silently trusting a thin, one-sided, or low-volume quote.
 
 > Data source: a **TSE Market Watch (TSETMC) crawler** + `finpy_tse` for price history, plus manually curated dividend history and Jalali-calendar handling. See [`../us-options`](../us-options) for the SPX/NDX counterpart, which uses `yfinance` and is kept fully independent from this part (no shared code — different data sources, different market conventions).
+>
+> See [`../THEORY.md`](../THEORY.md) for the full theoretical background (SDE / Girsanov / Feynman-Kac derivation of the Black-Scholes-Merton formula, the FIGARCH-vs-Brent distinction, and the VRP theory behind the third model here).
 
 ## Project structure
 
@@ -71,6 +73,10 @@ pytest -v
 ```
 
 Tests cover the pure functions only (Black-Scholes, Merton, implied-volatility solver, historical vol, Jalali date conversion, contract-name parsing, and the escrowed-dividend estimator) and require no network access. The crawler and live pipeline (`iran_option_pricing/data.py`, `pipeline.py`) depend on TSE Market Watch being reachable and are exercised through the CLI script rather than unit tests.
+
+## Acknowledgments
+
+The TSE Market Watch crawling logic in `fetch_tse_option_chain` (`src/iran_option_pricing/data.py`) — parsing the raw response from TSETMC's `MarketWatchPlus` endpoint into an option chain — is based on code by **Dr. Shapour Mohammadi**. Credit for this part of the project belongs to him.
 
 ## Notes & caveats
 

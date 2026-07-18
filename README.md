@@ -12,12 +12,15 @@ Two fully independent option-pricing projects, kept side by side in one reposito
 
 Each part is a self-contained project: its own `src/`, `scripts/`, `notebooks/`, `tests/`, `requirements*.txt`, `pyproject.toml`, and `README.md`. See the README inside each folder for setup and usage instructions specific to that part.
 
+For the shared mathematical foundations behind both parts — the SDE / Girsanov / Feynman-Kac derivation of the Black-Scholes-Merton formula, why FIGARCH is used for volatility forecasting instead of (and alongside) Brent-solved implied volatility, the theory behind the Iran-only VRP-adjusted model, sample results, and limitations — see **[`THEORY.md`](THEORY.md)**.
+
 ## Repository layout
 
 ```
 option-pricing-iran-us/
 ├── us-options/        # SPX/NDX pricing (yfinance) — see us-options/README.md
 ├── iran-options/       # TSE stock pricing (own crawler) — see iran-options/README.md
+├── THEORY.md           # Shared theoretical background for both parts
 ├── .github/workflows/  # CI: lints + tests both parts independently
 ├── LICENSE
 └── .gitignore

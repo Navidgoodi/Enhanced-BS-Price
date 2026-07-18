@@ -12,6 +12,8 @@ Compares two option pricing approaches for **SPX** and **NDX** call options, usi
 The pipeline reports each model's absolute pricing error against the observed market price and produces several comparison plots (price, error, volatility, price-decay, and price-vs-spot curves).
 
 > Data source: **Yahoo Finance** (`yfinance`). See [`../iran-options`](../iran-options) for the TSE (Tehran Stock Exchange) counterpart, which uses a different data source and is kept fully independent from this part.
+>
+> See [`../THEORY.md`](../THEORY.md) for the full theoretical background (SDE / Girsanov / Feynman-Kac derivation of the Black-Scholes-Merton formula, and the FIGARCH-vs-Brent distinction behind the Enhanced model here).
 
 ## Project structure
 

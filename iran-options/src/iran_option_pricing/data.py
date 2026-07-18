@@ -1,5 +1,9 @@
 """Live market data access via a TSE Market Watch crawler: option chains, contract
 selection, out-of-sample VRP calibration, and dividend-yield estimation.
+
+Credit: the TSE Market Watch crawling logic in ``fetch_tse_option_chain`` (parsing the
+raw ``@``/``;``/``,``-delimited response from TSETMC's MarketWatchPlus endpoint into an
+option chain) is based on code by Dr. Shapour Mohammadi.
 """
 
 import datetime
@@ -26,7 +30,10 @@ def _headers():
 
 
 def fetch_tse_option_chain():
-    """Scrape the current option chain (calls + puts, all underlyings) from TSE Market Watch."""
+    """Scrape the current option chain (calls + puts, all underlyings) from TSE Market Watch.
+
+    Crawler logic credit: Dr. Shapour Mohammadi.
+    """
     resp = requests.get(TSETMC_URL, headers=_headers(), verify=False, timeout=15)
     main_text = resp.text
     raw_mkt = main_text.split("@")[2]
